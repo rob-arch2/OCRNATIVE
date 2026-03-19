@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Table to Excel Scanner</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="mainUI" class="container">
+    <div class="header">Table Scanner Pro</div>
+
+    <div class="scan-buttons">
+        <button id="nativeScanButton" class="btn btn-blue">📷 Scan Document</button>
+    </div>
+
+    <div id="statusText">Ready to scan.</div>
+
+    <div id="tableContainer">
+        <div class="table-placeholder">Data will appear here...</div>
+    </div>
+
+    <div class="action-row">
+        <button id="copyBtn"  class="btn btn-gray">Copy</button>
+        <button id="clearBtn" class="btn btn-red">Clear</button>
+    </div>
+
+    <button id="exportBtn"   class="btn btn-green">Export to CSV</button>
+    <button id="retryOCRBtn" class="btn btn-orange" style="display:none;">✏️ Re-edit Scan</button>
+</div>
+
+<div id="sourceChooser" class="chooser-backdrop">
+    <div class="chooser-sheet">
+        <p class="chooser-hint">Choose an option</p>
+        <button id="chooserCameraBtn"  class="btn btn-blue   chooser-btn">📷 Take Photo</button>
+        <button id="chooserGalleryBtn" class="btn btn-gray   chooser-btn">🖼️ Choose from Gallery</button>
+    </div>
+</div>
+
+<div id="cropUI" class="step-ui">
+
+    <div class="step-header">
+        <div class="step-title">Step 1 · Straighten Document</div>
+        <div class="step-subtitle">Drag the four corners to match the edges of your table.</div>
+    </div>
+
+    <div id="cropContainerWrapper" class="crop-canvas-area">
+        <div id="cropInner" class="crop-inner">
+            <canvas id="cropCanvas"></canvas>
+            <svg id="polygonOverlay"></svg>
+            <div id="ptTL" class="crop-point"></div>
+            <div id="ptTR" class="crop-point"></div>
+            <div id="ptBR" class="crop-point"></div>
+            <div id="ptBL" class="crop-point"></div>
+        </div>
+    </div>
+
+    <div class="step-toolbar">
+        <button id="btnUndoCrop"  class="btn btn-icon" title="Undo">↩</button>
+        <button id="btnRedoCrop"  class="btn btn-icon" title="Redo">↪</button>
+        <div class="toolbar-spacer"></div>
+        <button id="btnRotateCCW" class="btn btn-icon" title="Rotate 90° CCW">↺</button>
+        <button id="btnRotateCW"  class="btn btn-icon" title="Rotate 90° CW">↻</button>
+    </div>
+
+    <div id="skewPanel" class="skew-panel">
+        <div class="skew-control-row">
+            <span class="skew-label" style="width:45px;">Angle:</span>
+            <button id="btnAngleMinus" class="skew-btn-math">&#8722;</button>
+            <input id="skewSlider" type="range" min="-180" max="180" step="0.5" value="0" class="skew-slider">
+            <button id="btnAnglePlus" class="skew-btn-math">&#43;</button>
+            <span id="skewValueLabel" class="skew-value" style="width:50px;">0.0°</span>
+        </div>
+        <div class="skew-control-row">
+            <span class="skew-label" style="width:45px;">Zoom:</span>
+            <button id="btnZoomMinus" class="skew-btn-math">&#8722;</button>
+            <input id="zoomSlider" type="range" min="0.5" max="3.0" step="0.05" value="1.0" class="skew-slider">
+            <button id="btnZoomPlus" class="skew-btn-math">&#43;</button>
+            <span id="zoomValueLabel" class="skew-value" style="width:50px;">1.0x</span>
+        </div>
+    </div>
+
+    <div class="step-actions">
+        <button id="btnCancelCrop"  class="btn btn-gray  crop-cancel-btn">Cancel</button>
+        <button id="btnConfirmCrop" class="btn btn-blue  crop-confirm-btn">Confirm &amp; Flatten</button>
+    </div>
+
+</div>
+
+<div id="gridUI" class="step-ui">
+
+    <div class="step-header">
+        <div class="step-title">Step 2 · Frame Columns</div>
+        <div class="step-subtitle">Drag dividers to set column boundaries.</div>
+    </div>
+
+    <div id="colHeaderBar" class="col-header-bar"></div>
+
+    <div class="grid-image-area">
+        <div id="gridWrapper" class="grid-wrapper">
+            <img id="gridImage" class="grid-image">
+            <div id="gridLinesArea" class="grid-lines-area"></div>
+        </div>
+    </div>
+
+    <div class="step-toolbar">
+        <button id="btnUndoGrid"    class="btn btn-icon">↩</button>
+        <button id="btnRedoGrid"    class="btn btn-icon">↪</button>
+        <div class="toolbar-spacer"></div>
+        <button id="btnBackToCrop"  class="btn btn-gray  grid-back-btn">◀ Back</button>
+    </div>
+
+    <div class="step-actions">
+        <button id="btnAddImageCol" class="btn btn-gray  grid-add-btn">+ Col</button>
+        <button id="btnConfirmGrid" class="btn btn-green grid-next-btn">Next ▶</button>
+    </div>
+
+</div>
+
+<div id="sliceUI" class="step-ui">
+
+    <div class="step-header">
+        <div class="step-title">Step 3 · Fine-Tune Column Cuts</div>
+        <div class="step-subtitle">Drag dividers to bend around curved lines. Tap a line to add a bend point.</div>
+    </div>
+
+    <div class="slice-canvas-area">
+        <canvas id="sliceCanvas" class="slice-canvas"></canvas>
+    </div>
+
+    <div class="gap-control">
+        <span class="gap-label">Column Gap:</span>
+        <input id="gapSlider" type="range" min="10" max="150" value="60">
+        <span id="gapValue" class="gap-value">60px</span>
+    </div>
+
+    <div class="step-toolbar">
+        <button id="btnUndoSlice"    class="btn btn-icon">↩</button>
+        <button id="btnRedoSlice"    class="btn btn-icon">↪</button>
+        <div class="toolbar-spacer"></div>
+        <button id="btnResetSlice"   class="btn btn-orange slice-reset-btn">Reset</button>
+        <button id="btnBackToGrid"   class="btn btn-gray  slice-back-btn">◀ Back</button>
+    </div>
+
+    <div class="step-actions">
+        <button id="btnConfirmSlice" class="btn btn-green  slice-next-btn">Run OCR ▶</button>
+    </div>
+
+</div>
+
+<script src="cordova.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
